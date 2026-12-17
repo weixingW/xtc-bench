@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>XTC-Bench: Benchmarking Cross-Task Consistency in Unified Multimodal Models</title>
+    <meta name="description" content="XTC-Bench (WACV 2027): a scene-graph-grounded benchmark that measures whether unified multimodal models agree with themselves across visual generation and understanding, using Semantic Agreement (SA).">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,15 +12,25 @@
         <!-- Header -->
         <header>
             <h1 class="title">XTC-Bench</h1>
-            <h2 class="subtitle">Beyond Accuracy:Benchmarking Cross-Task Consistency in Unified Multimodal Models</h2>
+            <h2 class="subtitle">Beyond Accuracy: Benchmarking Cross-Task Consistency in Unified Multimodal Models</h2>
+            <div class="venue">WACV 2027</div>
 
             <div class="authors">
-                <span>Weixing Wang*</span>, <span>Liudvikas Zekas*</span>, <span>Anton Hackl*</span>, <span>Constantin Alexander Auga*</span>,
-                <span>Parisa Shahabinejad</span>, <span>Jona Otholt</span>, <span>Antonio Rueda-Toicen</span>, <span>Gerard de Melo</span>
+                <span>Weixing Wang<sup>*1</sup></span>
+                <span>Liudvikas Zekas<sup>*1</sup></span>
+                <span>Anton Hackl<sup>*1</sup></span>
+                <span>Constantin Alexander Auga<sup>*1</sup></span><br>
+                <span>Parisa Shahabinejad<sup>1</sup></span>
+                <span>Jona Otholt<sup>1</sup></span>
+                <span>Antonio Rueda-Toicen<sup>1</sup></span>
+                <span>Christoph Meinel<sup>2</sup></span>
+                <span>Gerard de Melo<sup>1</sup></span>
             </div>
 
             <div class="affiliation">
-                Hasso Plattner Institute, University of Potsdam
+                <sup>1</sup>Hasso Plattner Institute, University of Potsdam, Germany &nbsp;&nbsp;
+                <sup>2</sup>German University of Digital Science, Germany
+                <div class="equal-contrib"><sup>*</sup>Equal contribution</div>
             </div>
 
             <div class="links">
@@ -29,25 +40,41 @@
             </div>
         </header>
 
+        <!-- TL;DR -->
+        <section id="tldr">
+            <div class="tldr">
+                <strong>TL;DR.</strong> Strong scores on generation and understanding do not mean a unified model sees the world the same
+                way in both directions. XTC-Bench grounds both tasks in the same scene graph and measures <strong>Semantic Agreement (SA)</strong>,
+                the fraction of atomic facts on which a model's generated image and its VQA answer agree. Across eight open-source uMMs,
+                SA ranges from <strong>0.09 to 0.59</strong>; seven of the eight agree with themselves on fewer than half of all facts.
+            </div>
+        </section>
+
         <!-- Introduction -->
         <section id="introduction">
             <h2>Introduction</h2>
             <p>
                 Unified Multimodal Models (uMMs) aim to support both <strong>visual understanding</strong> and <strong>visual generation</strong>
-                within a shared representation. However, most existing evaluation protocols assess these two capabilities independently and do not
-                provide fine-grained bi-directional evaluation.
+                within a shared representation. However, existing protocols evaluate these two capabilities independently and do not examine
+                whether they are semantically aligned. Two models can obtain identical generation and understanding averages while succeeding on
+                disjoint sets of facts.
             </p>
             <p>
-                We introduce <strong>XTC-Bench</strong>, a scene-graph-grounded evaluation framework that measures cross-task visual semantic
-                consistency. By deriving both generation prompts and understanding queries from a structured scene graph, our framework enables
-                fact-level alignment analysis across objects, attributes, and relations.
+                We introduce <strong>XTC-Bench</strong>, a scene-graph-grounded evaluation framework that measures cross-task semantic
+                consistency. From a reference scene graph we derive both a generation prompt and a set of fact-aligned understanding queries,
+                making the two task outputs directly comparable across objects, attributes, and relations. XTC-Bench comprises
+                <strong>1,970</strong> curated COCO and Visual Genome scenes annotated with <strong>31,735</strong> atomic facts and one
+                fact-aligned VQA pair per fact.
             </p>
 
             <div class="example-images">
-                <img src="./static/images/first.drawio.png" alt="Example 1: OmniGen inconsistency" style="width: 100%; margin-bottom: 10px;">
-                <img src="./static/images/second.drawio.png " alt="Example 2: BAGEL inconsistency" style="width: 100%;">
+                <img src="./static/images/first.drawio.png" alt="Example 1: OmniGen-2 renders the car as white and silver but answers the color question as blue" style="width: 100%; margin-bottom: 10px;">
+                <img src="./static/images/second.drawio.png" alt="Example 2: BAGEL-7B recognizes the boat viewpoint but fails to render it" style="width: 100%;">
                 <p class="caption">
-                    <strong>Motivation:</strong> UMMs can generate fine-grained attribute details while failing to recognize them (top); conversely, they can understand relational viewpoints yet fail to render them accurately (bottom).
+                    <strong>Fact-level cross-task disagreement.</strong> Top: OmniGen-2 renders the car color as white and silver but answers the
+                    corresponding color question as blue. Bottom: BAGEL-7B recognizes the boat viewpoint as from the back but fails to render that
+                    viewpoint. Both are <span class="sc">one-sided</span> outcomes: separate task scores cannot reveal whether the same visual facts
+                    are preserved across tasks.
                 </p>
             </div>
         </section>
@@ -65,11 +92,11 @@
             <div class="pipeline-steps">
                 <h3>Key Steps:</h3>
                 <ol>
-                    <li><strong>Scene Graph Generation:</strong> Using a two-stage pipeline for object detection and segmentation</li>
-                    <li><strong>Relation Refinement:</strong> Filtering and merging relations with VLM verification</li>
-                    <li><strong>Attribute Generation:</strong> Dual-view approach (Semantic Spotlight + Detail Crop) for fine-grained attributes</li>
-                    <li><strong>Prompt Generation:</strong> Two-stage LLM refinement for natural language generation</li>
-                    <li><strong>VQA Generation:</strong> Fact-aligned question-answer pairs for objects, attributes, and relations</li>
+                    <li><strong>Scene Graph Generation:</strong> Two-step Fair-PSG pipeline, with kMaX-DeepLab for object instances and masks</li>
+                    <li><strong>Relation Refinement:</strong> Score thresholding, Qwen3-VL-235B yes/no verification of each candidate predicate, and merging of overlapping same-class instances</li>
+                    <li><strong>Attribute Generation:</strong> Dual-view prompting (Semantic Spotlight + Detail Crop) over 30 meta-classes with guided JSON decoding</li>
+                    <li><strong>Prompt Generation:</strong> Faithful scene-graph linearization followed by two LLM refinement stages (per-object and sentence-level)</li>
+                    <li><strong>VQA Generation:</strong> One question per atomic fact, covering object retrieval, attribute queries, and relation queries</li>
                 </ol>
             </div>
         </section>
@@ -80,434 +107,245 @@
             <div class="framework-image">
                 <img src="./static/images/full-pipeline.png" alt="Full Evaluation Pipeline" style="width: 100%;">
                 <p class="caption">
-                    Overview of our evaluation framework. Cross-Task Consistency is evaluated by aggregating Understanding
-                    and Generation performance anchored on the same scene.
+                    Overview of our evaluation framework. Cross-task consistency is evaluated by comparing generation and understanding behavior
+                    anchored on the same scene graph.
                 </p>
             </div>
 
             <div class="metrics">
                 <h3>Evaluation Metrics:</h3>
                 <ul>
-                    <li><strong>Generation Score (G):</strong> Measures quality of generated images via LLM-as-judge protocol</li>
-                    <li><strong>Understanding Score (U):</strong> Evaluates VQA performance on scene-graph-derived questions</li>
-                    <li><strong>Continuous Cross-Task Agreement (CCTA):</strong> Quantifies semantic agreement between generation and understanding</li>
-                    <li><strong>Accuracy-Weighted CCTA (AW-CCTA):</strong> Penalizes consistent hallucination by weighting with joint accuracy</li>
+                    <li><strong>Generation Score (G):</strong> The generated image is parsed into a scene graph, matched to the reference, and each fact is scored 0&ndash;5 by an LLM judge</li>
+                    <li><strong>Understanding Score (U):</strong> The same LLM-judge protocol applied to the model's answers to the scene-graph-derived VQA questions</li>
+                    <li><strong>Semantic Agreement (SA), primary:</strong> Fraction of facts on which the generation-side and understanding-side answers express the same meaning (<span class="sc">both-correct</span> + <span class="sc">same-wrong</span>). <strong>AW-SA</strong> additionally requires the shared answer to be correct</li>
+                    <li><strong>CCTA &amp; AW-CCTA, baselines:</strong> Compare the two tasks' correctness scores rather than their outputs, so two contradictory wrong answers still look &ldquo;consistent&rdquo;</li>
                 </ul>
+                <p class="metrics-note">
+                    Every reference fact counts: facts the model does not render are recorded as <span class="sc">missing</span> rather than dropped,
+                    so G, U, and SA share one denominator. Each fact falls into one of five diagnostic outcomes:
+                    <span class="sc">both-correct</span>, <span class="sc">same-wrong</span>, <span class="sc">different-wrong</span>,
+                    <span class="sc">one-sided</span>, or <span class="sc">missing</span>.
+                </p>
             </div>
         </section>
 
         <!-- Dataset Statistics -->
         <section id="dataset">
             <h2>Dataset Statistics</h2>
-            <table>
+            <div class="table-wrap">
+            <table class="results-table">
                 <thead>
                     <tr>
                         <th>Dataset</th>
-                        <th>Total Images</th>
-                        <th>Total Facts</th>
-                        <th>Avg. Obj/Img</th>
-                        <th>Avg. Rel/Img</th>
-                        <th>Avg. Attr/Img</th>
-                        <th>% Obj. Retr.</th>
-                        <th>% Attr. Query</th>
-                        <th>% Rel. Query</th>
+                        <th>Scenes</th>
+                        <th>Scored Facts</th>
+                        <th>Facts / Scene</th>
+                        <th>Obj / Scene</th>
+                        <th>Rel / Scene</th>
+                        <th>Attr / Scene</th>
+                        <th>Obj. Retr.</th>
+                        <th>Attr. Query</th>
+                        <th>Rel. Query</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
                         <td>COCO</td>
-                        <td>1,000</td>
-                        <td>16,618</td>
+                        <td>985</td>
+                        <td>16,517</td>
+                        <td>16.77</td>
                         <td>10.48</td>
                         <td>16.84</td>
                         <td>8.03</td>
-                        <td>15.9%</td>
-                        <td>39.5%</td>
-                        <td>44.6%</td>
+                        <td>15.8%</td>
+                        <td>39.1%</td>
+                        <td>45.1%</td>
                     </tr>
                     <tr>
                         <td>Visual Genome</td>
-                        <td>1,000</td>
-                        <td>14,912</td>
+                        <td>985</td>
+                        <td>15,218</td>
+                        <td>15.45</td>
                         <td>8.22</td>
                         <td>11.70</td>
                         <td>6.76</td>
                         <td>16.1%</td>
-                        <td>39.3%</td>
-                        <td>44.6%</td>
+                        <td>40.0%</td>
+                        <td>43.9%</td>
                     </tr>
                     <tr class="total-row">
                         <td><strong>Total</strong></td>
-                        <td><strong>2,000</strong></td>
-                        <td><strong>31,530</strong></td>
-                        <td colspan="6"></td>
+                        <td><strong>1,970</strong></td>
+                        <td><strong>31,735</strong></td>
+                        <td>16.11</td>
+                        <td>9.35</td>
+                        <td>14.27</td>
+                        <td>7.40</td>
+                        <td>15.9%</td>
+                        <td>39.5%</td>
+                        <td>44.6%</td>
                     </tr>
                 </tbody>
             </table>
+            </div>
+            <p class="table-note">Scored facts are verbalized in the generation prompt and queried by exactly one VQA pair.</p>
         </section>
 
         <!-- Benchmark Results -->
         <section id="results">
             <h2>Benchmark Results</h2>
+            <p>
+                We evaluate eight open-source uMMs spanning autoregressive, diffusion-based, and hybrid architectures. Two commercial systems are
+                included as reference points (shaded): Gemini-2.5-Flash-Image as a native unified model, and GPT-5 / GPT-Image-1.5 as a composed
+                system, which is not interpreted as self-consistency. Commercial systems are excluded from open-source aggregates. All numbers use
+                the fact-type-balanced scene-macro aggregation unless stated otherwise; <span class="legend-best">green</span> marks the best
+                open-source model.
+            </p>
 
-            <h3>Generation Performance</h3>
+            <h3>Cross-Task Consistency: Semantic Agreement</h3>
+            <div class="table-wrap">
             <table class="results-table">
                 <thead>
                     <tr>
                         <th>Model</th>
-                        <th>Overall Gen.</th>
-                        <th>Matched Nodes</th>
-                        <th>Attr.</th>
-                        <th>Rel.</th>
-                        <th>Matched Attr.</th>
-                        <th>Matched Rel.</th>
+                        <th>SA (All)</th>
+                        <th>COCO [95% CI]</th>
+                        <th>VG [95% CI]</th>
+                        <th>AW-SA</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr class="highlight-row">
-                        <td>GPT-5 / GPT-Image-1.5</td>
-                        <td><strong>0.804</strong></td>
-                        <td><strong>89.0%</strong></td>
-                        <td><strong>0.850</strong></td>
-                        <td><strong>0.757</strong></td>
-                        <td><strong>0.889</strong></td>
-                        <td><strong>0.917</strong></td>
-                    </tr>
-                    <tr class="highlight-row">
-                        <td>Gemini-2.5 Flash</td>
-                        <td>0.795</td>
-                        <td>87.6%</td>
-                        <td>0.842</td>
-                        <td>0.749</td>
-                        <td>0.888</td>
-                        <td>0.906</td>
-                    </tr>
-                    <tr><td colspan="7" style="border: none; height: 5px;"></td></tr>
-                    <tr>
-                        <td>BLIP3-o-8B</td>
-                        <td>0.545</td>
-                        <td>67.9%</td>
-                        <td>0.591</td>
-                        <td>0.502</td>
-                        <td>0.716</td>
-                        <td>0.896</td>
-                    </tr>
-                    <tr>
-                        <td>Tar-7B</td>
-                        <td>0.518</td>
-                        <td>62.5%</td>
-                        <td>0.564</td>
-                        <td>0.479</td>
-                        <td>0.743</td>
-                        <td>0.902</td>
-                    </tr>
-                    <tr>
-                        <td>Janus-Pro-7B</td>
-                        <td>0.499</td>
-                        <td>62.2%</td>
-                        <td>0.557</td>
-                        <td>0.455</td>
-                        <td>0.799</td>
-                        <td>0.908</td>
-                    </tr>
-                    <tr>
-                        <td>OmniGen-2</td>
-                        <td>0.499</td>
-                        <td>80.1%</td>
-                        <td>0.593</td>
-                        <td>0.411</td>
-                        <td>0.867</td>
-                        <td>0.909</td>
-                    </tr>
-                    <tr>
-                        <td>Show-o</td>
-                        <td>0.060</td>
-                        <td>14.3%</td>
-                        <td>0.083</td>
-                        <td>0.041</td>
-                        <td>0.703</td>
-                        <td>0.893</td>
-                    </tr>
-                    <tr>
-                        <td>Show-o-2-7B</td>
-                        <td>0.465</td>
-                        <td>62.3%</td>
-                        <td>0.534</td>
-                        <td>0.411</td>
-                        <td>0.829</td>
-                        <td>0.848</td>
-                    </tr>
-                    <tr class="best-opensource">
-                        <td>BAGEL-7B</td>
-                        <td><strong>0.725</strong></td>
-                        <td>79.3%</td>
-                        <td><strong>0.782</strong></td>
-                        <td><strong>0.670</strong></td>
-                        <td>0.855</td>
-                        <td><strong>0.912</strong></td>
-                    </tr>
-                    <tr>
-                        <td>MMaDA-8B</td>
-                        <td>0.265</td>
-                        <td>39.1%</td>
-                        <td>0.347</td>
-                        <td>0.201</td>
-                        <td>0.713</td>
-                        <td>0.871</td>
-                    </tr>
+                    <tr class="highlight-row"><td>GPT-5 / GPT-Image-1.5</td><td>0.717</td><td>0.711</td><td>0.723</td><td>0.675</td></tr>
+                    <tr class="highlight-row"><td>Gemini-2.5 Flash</td><td>0.694</td><td>0.683</td><td>0.705</td><td>0.689</td></tr>
+                    <tr class="spacer"><td colspan="5"></td></tr>
+                    <tr class="best-opensource"><td>BAGEL-7B</td><td><strong>0.593</strong></td><td>0.584 <span class="ci">[.571, .597]</span></td><td>0.602 <span class="ci">[.587, .615]</span></td><td><strong>0.554</strong></td></tr>
+                    <tr><td>Show-o-2-7B</td><td>0.498</td><td>0.473 <span class="ci">[.459, .487]</span></td><td>0.524 <span class="ci">[.510, .538]</span></td><td>0.440</td></tr>
+                    <tr><td>Janus-Pro-7B</td><td>0.496</td><td>0.469 <span class="ci">[.455, .483]</span></td><td>0.524 <span class="ci">[.509, .538]</span></td><td>0.460</td></tr>
+                    <tr><td>OmniGen-2</td><td>0.478</td><td>0.445 <span class="ci">[.426, .463]</span></td><td>0.512 <span class="ci">[.495, .529]</span></td><td>0.456</td></tr>
+                    <tr><td>BLIP3-o-8B</td><td>0.468</td><td>0.444 <span class="ci">[.430, .459]</span></td><td>0.492 <span class="ci">[.475, .506]</span></td><td>0.433</td></tr>
+                    <tr><td>Tar-7B</td><td>0.430</td><td>0.414 <span class="ci">[.401, .428]</span></td><td>0.445 <span class="ci">[.431, .459]</span></td><td>0.389</td></tr>
+                    <tr><td>MMaDA-8B</td><td>0.246</td><td>0.228 <span class="ci">[.216, .241]</span></td><td>0.264 <span class="ci">[.251, .277]</span></td><td>0.211</td></tr>
+                    <tr><td>Show-o</td><td>0.094</td><td>0.090 <span class="ci">[.081, .100]</span></td><td>0.097 <span class="ci">[.088, .107]</span></td><td>0.080</td></tr>
                 </tbody>
             </table>
+            </div>
+            <p class="table-note">SA (All) averages the two source datasets. Brackets are 95% bootstrap confidence intervals over scenes.</p>
 
-            <h3>Understanding Performance</h3>
-            <table class="results-table">
-                <thead>
-                    <tr>
-                        <th>Model</th>
-                        <th>Overall Und.</th>
-                        <th>Obj. Retr.</th>
-                        <th>Attr. Query</th>
-                        <th>Rel. Query</th>
-                        <th>Matched Attr.</th>
-                        <th>Matched Rel.</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr class="highlight-row">
-                        <td>GPT-5 / GPT-Image-1.5</td>
-                        <td>0.684</td>
-                        <td><strong>0.718</strong></td>
-                        <td>0.700</td>
-                        <td>0.658</td>
-                        <td>0.702</td>
-                        <td>0.662</td>
-                    </tr>
-                    <tr class="highlight-row">
-                        <td>Gemini-2.5 Flash</td>
-                        <td><strong>0.740</strong></td>
-                        <td>0.686</td>
-                        <td><strong>0.708</strong></td>
-                        <td><strong>0.789</strong></td>
-                        <td><strong>0.710</strong></td>
-                        <td><strong>0.793</strong></td>
-                    </tr>
-                    <tr><td colspan="7" style="border: none; height: 5px;"></td></tr>
-                    <tr>
-                        <td>BLIP3-o-8B</td>
-                        <td>0.692</td>
-                        <td>0.679</td>
-                        <td>0.677</td>
-                        <td>0.709</td>
-                        <td>0.688</td>
-                        <td>0.740</td>
-                    </tr>
-                    <tr>
-                        <td>Tar-7B</td>
-                        <td>0.580</td>
-                        <td>0.557</td>
-                        <td>0.591</td>
-                        <td>0.580</td>
-                        <td>0.612</td>
-                        <td>0.615</td>
-                    </tr>
-                    <tr>
-                        <td>Janus-Pro-7B</td>
-                        <td>0.681</td>
-                        <td>0.616</td>
-                        <td>0.665</td>
-                        <td>0.719</td>
-                        <td>0.682</td>
-                        <td>0.745</td>
-                    </tr>
-                    <tr>
-                        <td>OmniGen-2</td>
-                        <td>0.659</td>
-                        <td>0.672</td>
-                        <td>0.666</td>
-                        <td>0.649</td>
-                        <td>0.688</td>
-                        <td>0.695</td>
-                    </tr>
-                    <tr>
-                        <td>Show-o</td>
-                        <td>0.503</td>
-                        <td>0.415</td>
-                        <td>0.579</td>
-                        <td>0.467</td>
-                        <td>0.632</td>
-                        <td>0.582</td>
-                    </tr>
-                    <tr>
-                        <td>Show-o-2-7B</td>
-                        <td>0.605</td>
-                        <td>0.583</td>
-                        <td>0.664</td>
-                        <td>0.560</td>
-                        <td>0.677</td>
-                        <td>0.589</td>
-                    </tr>
-                    <tr class="best-opensource">
-                        <td>BAGEL-7B</td>
-                        <td><strong>0.724</strong></td>
-                        <td><strong>0.674</strong></td>
-                        <td><strong>0.704</strong></td>
-                        <td><strong>0.759</strong></td>
-                        <td><strong>0.711</strong></td>
-                        <td><strong>0.767</strong></td>
-                    </tr>
-                    <tr>
-                        <td>MMaDA-8B</td>
-                        <td>0.380</td>
-                        <td>0.377</td>
-                        <td>0.484</td>
-                        <td>0.289</td>
-                        <td>0.515</td>
-                        <td>0.330</td>
-                    </tr>
-                </tbody>
-            </table>
-
-            <h3>Cross-Task Consistency (CCTA & AW-CCTA)</h3>
+            <h3>Generation and Understanding</h3>
+            <div class="table-wrap">
             <table class="results-table">
                 <thead>
                     <tr>
                         <th rowspan="2">Model</th>
-                        <th colspan="3">CCTA</th>
-                        <th colspan="3">AW-CCTA</th>
+                        <th colspan="5" class="group-head">Generation (G)</th>
+                        <th colspan="4" class="group-head">Understanding (U)</th>
                     </tr>
                     <tr>
-                        <th>Overall</th>
-                        <th>Attributes</th>
-                        <th>Relations</th>
-                        <th>Overall</th>
-                        <th>Attributes</th>
-                        <th>Relations</th>
+                        <th>All</th>
+                        <th>Fact Cov.</th>
+                        <th>Obj</th>
+                        <th>Attr</th>
+                        <th>Rel</th>
+                        <th>All</th>
+                        <th>Obj</th>
+                        <th>Attr</th>
+                        <th>Rel</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr class="highlight-row">
-                        <td>Gemini-2.5 Flash</td>
-                        <td><strong>0.706</strong></td>
-                        <td>0.708</td>
-                        <td><strong>0.705</strong></td>
-                        <td><strong>0.623</strong></td>
-                        <td>0.620</td>
-                        <td><strong>0.625</strong></td>
-                    </tr>
-                    <tr><td colspan="7" style="border: none; height: 5px;"></td></tr>
-                    <tr>
-                        <td>BLIP3-o-8B</td>
-                        <td>0.598</td>
-                        <td>0.625</td>
-                        <td>0.573</td>
-                        <td>0.423</td>
-                        <td>0.448</td>
-                        <td>0.400</td>
-                    </tr>
-                    <tr>
-                        <td>Tar-7B</td>
-                        <td>0.600</td>
-                        <td>0.630</td>
-                        <td>0.574</td>
-                        <td>0.358</td>
-                        <td>0.394</td>
-                        <td>0.327</td>
-                    </tr>
-                    <tr>
-                        <td>Janus-Pro-7B</td>
-                        <td>0.573</td>
-                        <td>0.610</td>
-                        <td>0.544</td>
-                        <td>0.390</td>
-                        <td>0.415</td>
-                        <td>0.370</td>
-                    </tr>
-                    <tr>
-                        <td>OmniGen-2</td>
-                        <td>0.585</td>
-                        <td>0.615</td>
-                        <td>0.557</td>
-                        <td>0.377</td>
-                        <td>0.439</td>
-                        <td>0.320</td>
-                    </tr>
-                    <tr>
-                        <td>Show-o</td>
-                        <td>0.509</td>
-                        <td>0.461</td>
-                        <td>0.548</td>
-                        <td>0.054</td>
-                        <td>0.068</td>
-                        <td>0.042</td>
-                    </tr>
-                    <tr>
-                        <td>Show-o-2-7B</td>
-                        <td>0.582</td>
-                        <td>0.592</td>
-                        <td>0.574</td>
-                        <td>0.333</td>
-                        <td>0.395</td>
-                        <td>0.285</td>
-                    </tr>
-                    <tr class="best-opensource">
-                        <td>BAGEL-7B</td>
-                        <td><strong>0.675</strong></td>
-                        <td><strong>0.696</strong></td>
-                        <td>0.654</td>
-                        <td><strong>0.569</strong></td>
-                        <td><strong>0.588</strong></td>
-                        <td><strong>0.550</strong></td>
-                    </tr>
-                    <tr>
-                        <td>MMaDA-8B</td>
-                        <td>0.630</td>
-                        <td>0.590</td>
-                        <td><strong>0.662</strong></td>
-                        <td>0.144</td>
-                        <td>0.215</td>
-                        <td>0.088</td>
-                    </tr>
+                    <tr class="highlight-row"><td>GPT-5 / GPT-Image-1.5</td><td>0.804</td><td>89.0%</td><td>0.902</td><td>0.850</td><td>0.757</td><td>0.684</td><td>0.718</td><td>0.700</td><td>0.658</td></tr>
+                    <tr class="highlight-row"><td>Gemini-2.5 Flash</td><td>0.795</td><td>87.6%</td><td>0.889</td><td>0.842</td><td>0.749</td><td>0.740</td><td>0.686</td><td>0.708</td><td>0.789</td></tr>
+                    <tr class="spacer"><td colspan="10"></td></tr>
+                    <tr class="best-opensource"><td>BAGEL-7B</td><td><strong>0.739</strong></td><td><strong>77.9%</strong></td><td><strong>0.893</strong></td><td><strong>0.731</strong></td><td><strong>0.604</strong></td><td><strong>0.729</strong></td><td><strong>0.719</strong></td><td><strong>0.699</strong></td><td><strong>0.764</strong></td></tr>
+                    <tr><td>Show-o-2-7B</td><td>0.673</td><td>70.2%</td><td>0.845</td><td>0.647</td><td>0.532</td><td>0.604</td><td>0.603</td><td>0.646</td><td>0.555</td></tr>
+                    <tr><td>Janus-Pro-7B</td><td>0.630</td><td>66.1%</td><td>0.813</td><td>0.571</td><td>0.506</td><td>0.671</td><td>0.627</td><td>0.633</td><td>0.743</td></tr>
+                    <tr><td>Tar-7B</td><td>0.624</td><td>65.7%</td><td>0.803</td><td>0.565</td><td>0.508</td><td>0.580</td><td>0.551</td><td>0.568</td><td>0.614</td></tr>
+                    <tr><td>BLIP3-o-8B</td><td>0.622</td><td>67.2%</td><td>0.807</td><td>0.551</td><td>0.518</td><td>0.630</td><td>0.578</td><td>0.586</td><td>0.713</td></tr>
+                    <tr><td>OmniGen-2</td><td>0.616</td><td>56.9%</td><td>0.748</td><td>0.611</td><td>0.491</td><td>0.610</td><td>0.594</td><td>0.588</td><td>0.634</td></tr>
+                    <tr><td>MMaDA-8B</td><td>0.408</td><td>44.1%</td><td>0.599</td><td>0.369</td><td>0.264</td><td>0.378</td><td>0.417</td><td>0.432</td><td>0.281</td></tr>
+                    <tr><td>Show-o</td><td>0.134</td><td>14.9%</td><td>0.223</td><td>0.123</td><td>0.059</td><td>0.373</td><td>0.250</td><td>0.390</td><td>0.467</td></tr>
                 </tbody>
             </table>
+            </div>
+            <p class="table-note">
+                Both scores are averaged over <em>all</em> reference facts. <strong>Fact Cov.</strong> is the fraction of reference facts
+                recovered from the generated image; unrecovered facts score zero. Understanding is measured via scene-graph-derived VQA.
+            </p>
 
-            <h3>Architecture Family Analysis</h3>
+            <div class="framework-image">
+                <img src="./static/images/g_vs_u_sa.png" alt="Scatter plot of generation versus understanding performance per model, colored by Semantic Agreement" class="figure-narrow">
+                <p class="caption">
+                    Generation and understanding performance, colored by SA. BAGEL-7B combines the strongest standalone scores with the highest
+                    agreement, while models with similar G and U (e.g., OmniGen-2 and BLIP3-o-8B) can still fail in different ways.
+                </p>
+            </div>
+
+            <h3>Fact-Level Diagnostic Outcomes</h3>
+            <div class="table-wrap">
             <table class="results-table">
                 <thead>
                     <tr>
-                        <th>Family</th>
-                        <th>Mean G</th>
-                        <th>Mean U</th>
-                        <th>G-U Gap</th>
-                        <th>Mean CCTA</th>
-                        <th>Mean AW-CCTA</th>
+                        <th>Model</th>
+                        <th>Both-Correct</th>
+                        <th>Same-Wrong</th>
+                        <th>Different-Wrong</th>
+                        <th>One-Sided</th>
+                        <th>Missing</th>
+                        <th>Contra.</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>Pure Diffusion (MMaDA)</td>
-                        <td>0.265</td>
-                        <td>0.380</td>
-                        <td>-0.115</td>
-                        <td>0.630</td>
-                        <td>0.144</td>
-                    </tr>
-                    <tr>
-                        <td>AR+Diffusion (Show-o, Show-o2, BAGEL)</td>
-                        <td>0.417</td>
-                        <td>0.611</td>
-                        <td>-0.194</td>
-                        <td>0.589</td>
-                        <td>0.319</td>
-                    </tr>
-                    <tr>
-                        <td>Pure AR (OmniGen-2, BLIP3-o, Janus-Pro, Tar)</td>
-                        <td>0.515</td>
-                        <td>0.653</td>
-                        <td>-0.138</td>
-                        <td>0.589</td>
-                        <td>0.387</td>
-                    </tr>
+                    <tr class="highlight-row"><td>GPT-5 / GPT-Image-1.5</td><td>54.2</td><td>2.4</td><td>4.9</td><td>22.1</td><td>16.4</td><td>67.2</td></tr>
+                    <tr class="highlight-row"><td>Gemini-2.5 Flash</td><td>54.4</td><td>1.8</td><td>3.2</td><td>19.5</td><td>21.1</td><td>64.1</td></tr>
+                    <tr class="spacer"><td colspan="7"></td></tr>
+                    <tr class="best-opensource"><td>BAGEL-7B</td><td>50.6</td><td>3.3</td><td>3.7</td><td>20.4</td><td>22.1</td><td>52.7</td></tr>
+                    <tr><td>Show-o-2-7B</td><td>38.6</td><td>3.4</td><td>5.5</td><td>22.6</td><td>29.9</td><td>61.9</td></tr>
+                    <tr><td>Janus-Pro-7B</td><td>38.6</td><td>3.0</td><td>6.0</td><td>18.4</td><td>34.0</td><td>66.6</td></tr>
+                    <tr><td>BLIP3-o-8B</td><td>37.0</td><td>4.8</td><td>6.2</td><td>19.1</td><td>32.9</td><td>56.2</td></tr>
+                    <tr><td>OmniGen-2</td><td>36.7</td><td>2.3</td><td>2.8</td><td>14.8</td><td>43.3</td><td>55.1</td></tr>
+                    <tr><td>Tar-7B</td><td>32.8</td><td>3.7</td><td>6.9</td><td>22.3</td><td>34.4</td><td>65.1</td></tr>
+                    <tr><td>MMaDA-8B</td><td>16.0</td><td>2.5</td><td>7.5</td><td>18.0</td><td>56.0</td><td>75.1</td></tr>
+                    <tr><td>Show-o</td><td>6.1</td><td>1.0</td><td>2.9</td><td>4.9</td><td>85.1</td><td>73.6</td></tr>
+                    <tr class="credit-row"><td><em>CCTA credit</em></td><td>0.972</td><td>0.909</td><td><strong>0.839</strong></td><td>0.215</td><td><strong>0.611</strong></td><td>&mdash;</td></tr>
+                    <tr class="credit-row"><td><em>AW-CCTA credit</em></td><td>0.952</td><td>0.160</td><td>0.080</td><td>0.149</td><td>0.024</td><td>&mdash;</td></tr>
                 </tbody>
             </table>
+            </div>
+            <p class="table-note">
+                Percent of reference facts, pooled across COCO and Visual Genome (fact-micro). <strong>Contra.</strong> is the share of
+                both-wrong facts that are <span class="sc">different-wrong</span>. The last two rows give the mean CCTA and AW-CCTA credit
+                paid to each outcome.
+            </p>
+
+            <h3>Score-Parity Baselines: CCTA vs. SA</h3>
+            <div class="table-wrap">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Model</th>
+                        <th>CCTA</th>
+                        <th>AW-CCTA</th>
+                        <th>SA</th>
+                        <th>AW-SA</th>
+                        <th>CCTA / SA</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>OmniGen-2</td><td>0.764</td><td>0.391</td><td>0.390</td><td>0.367</td><td>2.0&times;</td></tr>
+                    <tr class="best-opensource"><td>BAGEL-7B</td><td>0.681</td><td>0.536</td><td>0.538</td><td>0.506</td><td>1.3&times;</td></tr>
+                    <tr><td>MMaDA-8B</td><td>0.676</td><td>0.184</td><td>0.185</td><td>0.160</td><td>3.7&times;</td></tr>
+                    <tr><td>Show-o-2-7B</td><td>0.671</td><td>0.421</td><td>0.420</td><td>0.386</td><td>1.6&times;</td></tr>
+                    <tr><td>BLIP3-o-8B</td><td>0.666</td><td>0.405</td><td>0.418</td><td>0.370</td><td>1.6&times;</td></tr>
+                    <tr><td>Janus-Pro-7B</td><td>0.639</td><td>0.415</td><td>0.416</td><td>0.386</td><td>1.5&times;</td></tr>
+                    <tr><td>Tar-7B</td><td>0.638</td><td>0.370</td><td>0.364</td><td>0.328</td><td>1.7&times;</td></tr>
+                    <tr><td>Show-o</td><td>0.636</td><td>0.080</td><td>0.071</td><td>0.061</td><td>9.0&times;</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p class="table-note">
+                Fact-micro, pooled over both datasets. CCTA compresses the eight models into a 0.13-wide band, while SA separates them
+                across 0.47.
+            </p>
         </section>
 
         <!-- Key Findings -->
@@ -515,41 +353,84 @@
             <h2>Key Findings</h2>
             <div class="findings-grid">
                 <div class="finding-card">
-                    <h3>1. Widespread Inconsistency</h3>
-                    <p>Even state-of-the-art models show systematic misalignment between generation and understanding,
-                    with the best CCTA reaching only 0.706.</p>
+                    <h3>1. Agreement Is the Exception</h3>
+                    <p>The best open-source model, BAGEL-7B, reaches SA&nbsp;=&nbsp;0.593, and seven of eight open-source models stay below 0.50.
+                    Even the native commercial model Gemini-2.5-Flash-Image reaches only 0.694.</p>
                 </div>
                 <div class="finding-card">
-                    <h3>2. Understanding Outpaces Generation</h3>
-                    <p>Nearly all models perform better on understanding than generation, indicating that current training
-                    objectives favor perceptual grounding over generative faithfulness.</p>
+                    <h3>2. Errors Contradict, Not Coincide</h3>
+                    <p>When both directions are wrong, they usually disagree with each other: <span class="sc">different-wrong</span> accounts
+                    for 52.7%&ndash;75.1% of both-wrong facts for every model.</p>
                 </div>
                 <div class="finding-card">
-                    <h3>3. Consistent Hallucination</h3>
-                    <p>MMaDA-8B shows high raw CCTA (0.630) but low AW-CCTA (0.144), revealing models can be consistently
-                    wrong.</p>
+                    <h3>3. Relations Are the Bottleneck</h3>
+                    <p>Averaged over open-source models, SA is 0.482 for objects, 0.435 for attributes, and only 0.321 for relations, which
+                    are also the most frequent fact type (44.6%).</p>
+                </div>
+                <div class="finding-card">
+                    <h3>4. Score Parity Overstates Consistency</h3>
+                    <p>CCTA overstates agreement by 1.3&times; (BAGEL-7B) up to 9.0&times; (Show-o): it pays 0.839 credit to contradictory
+                    errors. OmniGen-2 has the highest CCTA yet ranks fifth on SA.</p>
                 </div>
             </div>
+            <p class="findings-note">
+                Rankings are stable across source datasets (COCO&ndash;Visual Genome Spearman &rho;&nbsp;=&nbsp;0.976) and aggregation schemes
+                (&rho;&nbsp;=&nbsp;0.929 on COCO, 0.952 on Visual Genome).
+            </p>
+        </section>
+
+        <!-- Human Study -->
+        <section id="human-study">
+            <h2>Human Validation</h2>
+            <p>
+                Five master's-level computer-science students validated four components of XTC-Bench on balanced subsets of 200 samples.
+                The automated SA outcome assignment agrees with human labels at <strong>89.0%</strong> accuracy (0.82 macro-F1), and
+                inter-annotator agreement is strong across all four components (Krippendorff's &alpha;&nbsp;=&nbsp;0.79).
+            </p>
+            <div class="table-wrap">
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>Evaluation</th>
+                        <th>Objects</th>
+                        <th>Attributes</th>
+                        <th>Relationships</th>
+                        <th>Overall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td>Scene Graph (Acc. %)</td><td>94.44</td><td>92.48</td><td>95.17</td><td>94.02</td></tr>
+                    <tr><td>Prompt (Acc. %)</td><td>100.00</td><td>99.40</td><td>92.08</td><td>97.15</td></tr>
+                    <tr><td>LLM Correctness Judge (<em>r</em>)</td><td>0.928</td><td>0.800</td><td>0.850</td><td>0.892</td></tr>
+                </tbody>
+            </table>
+            </div>
+            <p class="table-note">
+                Scene graph and prompt accuracy are mean 0&ndash;5 ratings rescaled to percent; judge agreement is Pearson correlation with
+                human correctness scores. Values are means over annotators.
+            </p>
         </section>
 
         <!-- Citation -->
         <section id="citation">
             <h2>Citation</h2>
-            <pre><code>@misc{wang2026accuracybenchmarkingcrosstaskconsistency,
-      title={Beyond Accuracy: Benchmarking Cross-Task Consistency in Unified Multimodal Models}, 
-      author={Weixing Wang and Liudvikas Zekas and Anton Hackl and Constantin Alexander Auga and Parisa Shahabinejad and Jona Otholt and Antonio Rueda-Toicen and Gerard de Melo},
-      year={2026},
-      eprint={2604.25072},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2604.25072}, 
-                }
+            <pre><code>@inproceedings{wang2027beyond,
+  title     = {Beyond Accuracy: Benchmarking Cross-Task Consistency in Unified Multimodal Models},
+  author    = {Wang, Weixing and Zekas, Liudvikas and Hackl, Anton and Auga, Constantin Alexander and
+               Shahabinejad, Parisa and Otholt, Jona and Rueda-Toicen, Antonio and Meinel, Christoph and
+               de Melo, Gerard},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  year      = {2027},
+  eprint    = {2604.25072},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url       = {https://arxiv.org/abs/2604.25072}
 }</code></pre>
         </section>
 
         <!-- Footer -->
         <footer>
-            <p>&copy; 2026 Hasso Plattner Institute | Contact</p>
+            <p>&copy; 2026 Hasso Plattner Institute</p>
         </footer>
     </div>
 </body>

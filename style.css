@@ -294,7 +294,7 @@ tbody td:first-child {
 /* Findings Grid */
 .findings-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
     gap: 25px;
     margin-top: 30px;
 }
@@ -348,6 +348,126 @@ footer {
     background-color: #333;
     color: white;
     font-size: 0.95em;
+}
+
+/* Venue, authors, affiliations */
+.venue {
+    display: inline-block;
+    margin-top: -10px;
+    padding: 4px 16px;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.authors sup,
+.affiliation sup {
+    font-size: 0.7em;
+    margin-left: 1px;
+}
+
+.equal-contrib {
+    margin-top: 6px;
+    font-size: 0.9em;
+    opacity: 0.85;
+}
+
+/* TL;DR */
+#tldr {
+    padding-top: 35px;
+    padding-bottom: 35px;
+}
+
+.tldr {
+    background-color: #f0f4ff;
+    border-left: 4px solid #667eea;
+    border-radius: 8px;
+    padding: 20px 25px;
+    font-size: 1.1em;
+    line-height: 1.7;
+}
+
+/* Tables: scrolling wrapper, notes, grouped headers */
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.table-wrap table {
+    margin-bottom: 8px;
+}
+
+.table-note,
+.metrics-note,
+.findings-note {
+    font-size: 0.9em;
+    color: #666;
+    text-align: left;
+}
+
+.table-note {
+    margin-bottom: 30px;
+}
+
+.metrics-note {
+    margin-top: 10px;
+    margin-bottom: 0;
+}
+
+.findings-note {
+    margin-top: 25px;
+    text-align: center;
+}
+
+thead tr + tr {
+    border-top: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.results-table th.group-head {
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.results-table .ci {
+    font-size: 0.8em;
+    color: #888;
+    white-space: nowrap;
+}
+
+tbody tr.spacer,
+tbody tr.spacer:hover {
+    background-color: transparent !important;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+tbody tr.spacer td {
+    padding: 0;
+    height: 6px;
+}
+
+.credit-row {
+    background-color: #f3f3f3 !important;
+    font-size: 0.95em;
+}
+
+.credit-row td:first-child {
+    font-weight: 400;
+}
+
+.sc {
+    font-variant: small-caps;
+    letter-spacing: 0.3px;
+}
+
+.legend-best {
+    background-color: #d4edda;
+    padding: 1px 6px;
+    border-radius: 3px;
+}
+
+.figure-narrow {
+    max-width: 640px !important;
+    width: 100%;
 }
 
 /* Responsive Design */
